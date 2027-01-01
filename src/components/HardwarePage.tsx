@@ -145,7 +145,15 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({
                   style={{ background: "var(--layer-subtle)" }}
                 >
                   <div className="min-w-0">
-                    <span className="font-medium">{m.manufacturer || "DIMM"}</span>
+                    <span className="font-medium">{m.manufacturer || "物理内存"}</span>
+                    {m.memory_type && !m.manufacturer?.includes(m.memory_type) && (
+                      <span
+                        className="ml-1.5 text-[10.5px] px-1.5 py-0.5 rounded"
+                        style={{ background: "var(--layer-card)", color: "var(--text-secondary)" }}
+                      >
+                        {m.memory_type}
+                      </span>
+                    )}
                     <span className="ml-1.5 text-[11.5px]" style={{ color: "var(--text-tertiary)" }}>
                       {m.slot}
                       {m.part_number ? ` · ${m.part_number}` : ""}

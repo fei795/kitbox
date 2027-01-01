@@ -30,6 +30,8 @@ impl ToolCategory {
 pub enum UpdateSource {
     ScoopExtras {
         slug: String,
+        #[serde(default)]
+        variant_suffix: Option<String>,
     },
     GitHubRelease {
         owner: String,
@@ -42,7 +44,11 @@ pub enum UpdateSource {
 impl UpdateSource {
     pub fn display_label(&self) -> String {
         match self {
-            UpdateSource::ScoopExtras { slug } => format!("Scoop Extras ({slug})"),
+            UpdateSource::ScoopExtras {
+                slug,
+                variant_suffix: Some(v),
+            } => format!("Scoop ({slug} · {v})"),
+            UpdateSource::ScoopExtras { slug, .. } => format!("Scoop Extras ({slug})"),
             UpdateSource::GitHubRelease { owner, repo, .. } => format!("GitHub ({owner}/{repo})"),
             UpdateSource::Manual => "手动 / 本地导入".to_string(),
         }
@@ -168,6 +174,8 @@ pub struct MemoryModule {
     pub manufacturer: String,
     pub capacity_gb: f64,
     pub speed_mhz: Option<u32>,
+    #[serde(default)]
+    pub memory_type: String,
     pub part_number: String,
 }
 

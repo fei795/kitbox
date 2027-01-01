@@ -20,6 +20,198 @@ pub fn collect_hardware_snapshot() -> Result<HardwareSnapshot> {
     }
 }
 
+/// Decodes SMBIOS memory type codes into human-readable DDR generation strings.
+pub fn decode_smbios_memory_type(code: u32) -> &'static str {
+    match code {
+        20 => "DDR",
+        21 => "DDR2",
+        24 => "DDR3",
+        26 => "DDR4",
+        27 => "LPDDR",
+        28 => "LPDDR2",
+        29 => "LPDDR3",
+        30 => "LPDDR4",
+        34 => "DDR5",
+        35 => "LPDDR5",
+        36 => "LPDDR5X",
+        _ => "",
+    }
+}
+
+/// Cleans SMBIOS memory manufacturer / part-number strings:
+/// - rejects garbage placeholders like "Unknown", "0000", "Undefined", "To Be Filled By O.E.M."
+/// - decodes common JEDEC hex vendor IDs (e.g., 802C -> Micron, 80AD -> SK Hynix, 80CE -> Samsung)
+/// - infers brand from well-known PartNumber prefixes when BIOS omits manufacturer
+pub fn normalize_memory_module(mut m: MemoryModule) -> MemoryModule {
+    m.slot = clean_smbios_field(&m.slot);
+    if m.slot.is_empty() {
+        m.slot = "DIMM".to_string();
+    }
+    m.part_number = clean_smbios_field(&m.part_number);
+    m.memory_type = clean_smbios_field(&m.memory_type);
+
+    let raw_mfr = clean_smbios_field(&m.manufacturer);
+    let resolved = decode_jedec_vendor(&raw_mfr)
+        .map(String::from)
+        .or_else(|| {
+            if !raw_mfr.is_empty() && !looks_like_hex_id(&raw_mfr) {
+                Some(raw_mfr.clone())
+            } else {
+                None
+            }
+        })
+        .or_else(|| infer_vendor_from_part_number(&m.part_number).map(String::from))
+        .unwrap_or_else(|| {
+            if !m.memory_type.is_empty() {
+                format!("{} 内存", m.memory_type)
+            } else {
+                "物理内存".to_string()
+            }
+        });
+
+    m.manufacturer = resolved;
+    m
+}
+
+fn clean_smbios_field(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let lower = trimmed.to_lowercase();
+    let is_garbage = matches!(
+        lower.as_str(),
+        "unknown"
+            | "undefined"
+            | "none"
+            | "n/a"
+            | "null"
+            | "not specified"
+            | "not present"
+            | "to be filled by o.e.m."
+            | "default string"
+            | "system manufacturer"
+            | "manufacturer"
+            | "partnum"
+            | "part number"
+            | "sernum"
+            | "0"
+            | "00"
+            | "0000"
+            | "00000000"
+            | "ffff"
+    ) || lower.starts_with("manufacturer0")
+        || lower.starts_with("partnum0")
+        || lower.starts_with("array1_partnumber")
+        || lower.chars().all(|c| c == '0' || c == 'f' || c == ' ');
+
+    if is_garbage {
+        String::new()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn looks_like_hex_id(s: &str) -> bool {
+    let clean = s.trim_start_matches("0x").trim_start_matches("0X");
+    (clean.len() == 4 || clean.len() == 8) && clean.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+fn decode_jedec_vendor(raw: &str) -> Option<&'static str> {
+    if raw.is_empty() {
+        return None;
+    }
+    let upper = raw
+        .trim()
+        .trim_start_matches("0x")
+        .trim_start_matches("0X")
+        .to_uppercase();
+    match upper.as_str() {
+        "802C" | "002C" | "2C00" | "MICRON" | "MICRON TECHNOLOGY" => Some("Micron"),
+        "80AD" | "00AD" | "AD00" | "HYNIX" | "SK HYNIX" | "HYUNDAI ELECTRONICS" => Some("SK Hynix"),
+        "80CE" | "00CE" | "CE00" | "SAMSUNG" => Some("Samsung"),
+        "0198" | "8198" | "9801" | "KINGSTON" => Some("Kingston"),
+        "029E" | "9E02" | "CORSAIR" => Some("Corsair"),
+        "04CD" | "CD04" | "0420" | "G.SKILL" | "GSKILL" | "G SKILL" => Some("G.Skill"),
+        "04CB" | "CB04" | "ADATA" | "A-DATA" | "ADATA TECHNOLOGY" => Some("ADATA"),
+        "059B" | "859B" | "9B05" | "CRUCIAL" | "CRUCIAL TECHNOLOGY" => Some("Crucial"),
+        "014F" | "4F01" | "TRANSCEND" => Some("Transcend"),
+        "02FE" | "ELPIDA" => Some("Elpida"),
+        "830B" | "030B" | "NANYA" | "NANYA TECHNOLOGY" => Some("Nanya"),
+        "0761" | "8761" | "KINGBANK" => Some("KingBank 金百达"),
+        "06F1" | "NETAC" => Some("Netac 朗科"),
+        "8A91" | "8634" | "GLOWAY" => Some("Gloway 光威"),
+        "04EF" | "TEAM" | "TEAM GROUP" | "TEAMGROUP" => Some("TeamGroup 十铨"),
+        "017A" | "APACER" => Some("Apacer 宇瞻"),
+        "85F7" | "KLEVV" | "ESSENCORE" => Some("KLEVV 科赋"),
+        "0502" | "PATRIOT" => Some("Patriot 博帝"),
+        "8909" | "CXMT" => Some("CXMT 长鑫"),
+        _ => None,
+    }
+}
+
+fn infer_vendor_from_part_number(part: &str) -> Option<&'static str> {
+    if part.is_empty() {
+        return None;
+    }
+    let up = part.to_uppercase();
+    if up.starts_with("F5-") || up.starts_with("F4-") || up.starts_with("F3-") {
+        Some("G.Skill")
+    } else if up.starts_with("CMK")
+        || up.starts_with("CMH")
+        || up.starts_with("CMW")
+        || up.starts_with("CMP")
+        || up.starts_with("CMT")
+    {
+        Some("Corsair")
+    } else if up.starts_with("KF")
+        || up.starts_with("KVR")
+        || up.starts_with("KHX")
+        || up.starts_with("KSM")
+        || up.starts_with("HX4")
+        || up.starts_with("HX5")
+    {
+        Some("Kingston")
+    } else if up.starts_with("CT")
+        || up.starts_with("BL")
+        || up.starts_with("CP2K")
+        || up.starts_with("CP16")
+        || up.starts_with("CP32")
+    {
+        Some("Crucial")
+    } else if up.starts_with("HMCG")
+        || up.starts_with("HMA")
+        || up.starts_with("HMT")
+        || up.starts_with("H5CG")
+    {
+        Some("SK Hynix")
+    } else if up.starts_with("M378")
+        || up.starts_with("M471")
+        || up.starts_with("M323")
+        || up.starts_with("M425")
+    {
+        Some("Samsung")
+    } else if up.starts_with("AX5")
+        || up.starts_with("AX4")
+        || up.starts_with("AD4")
+        || up.starts_with("AD5")
+    {
+        Some("ADATA")
+    } else if up.starts_with("MTA") || up.starts_with("MTC") {
+        Some("Micron")
+    } else if up.starts_with("KBM") || up.starts_with("KBR") || up.starts_with("KP5") || up.starts_with("KP4") {
+        Some("KingBank 金百达")
+    } else if up.starts_with("TF") || up.starts_with("TED") || up.starts_with("FF3") || up.starts_with("FF4") || up.starts_with("FLBD") {
+        Some("TeamGroup 十铨")
+    } else if up.starts_with("KD5") || up.starts_with("KD4") {
+        Some("KLEVV 科赋")
+    } else if up.starts_with("PV") {
+        Some("Patriot 博帝")
+    } else {
+        None
+    }
+}
+
 pub fn format_hardware_text(snap: &HardwareSnapshot) -> String {
     let mut lines = vec![
         format!("=== 硬件配置清单 ({}) ===", snap.hostname),
@@ -46,20 +238,16 @@ pub fn format_hardware_text(snap: &HardwareSnapshot) -> String {
             .modules
             .iter()
             .map(|m| {
+                let ddr = if m.memory_type.is_empty() || m.manufacturer.contains(&m.memory_type) {
+                    String::new()
+                } else {
+                    format!(" {}", m.memory_type)
+                };
                 let speed = m
                     .speed_mhz
                     .map(|s| format!(" {s}MHz"))
                     .unwrap_or_default();
-                format!(
-                    "{} {:.0}GB{}",
-                    if m.manufacturer.is_empty() {
-                        "DIMM"
-                    } else {
-                        &m.manufacturer
-                    },
-                    m.capacity_gb,
-                    speed
-                )
+                format!("{} {:.0}GB{}{}", m.manufacturer, m.capacity_gb, ddr, speed)
             })
             .collect();
         lines.push(format!(
@@ -101,51 +289,83 @@ fn collect_windows_hardware() -> Result<HardwareSnapshot> {
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = 'SilentlyContinue'
+
 $os = Get-CimInstance Win32_OperatingSystem
 $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
 $board = Get-CimInstance Win32_BaseBoard | Select-Object -First 1
 $bios = Get-CimInstance Win32_BIOS | Select-Object -First 1
+
 $mems = @(Get-CimInstance Win32_PhysicalMemory | ForEach-Object {
+  $spd = if ($_.ConfiguredClockSpeed -gt 0) { [int]$_.ConfiguredClockSpeed } elseif ($_.Speed -gt 0) { [int]$_.Speed } else { $null }
+  $slotName = ([string]$_.DeviceLocator).Trim()
+  if (-not $slotName) { $slotName = ([string]$_.BankLabel).Trim() }
   @{
-    slot = [string]$_.DeviceLocator
+    slot = $slotName
     manufacturer = ([string]$_.Manufacturer).Trim()
     capacity_gb = [math]::Round($_.Capacity / 1GB, 2)
-    speed_mhz = if ($_.ConfiguredClockSpeed) { [int]$_.ConfiguredClockSpeed } elseif ($_.Speed) { [int]$_.Speed } else { $null }
+    speed_mhz = $spd
+    smbios_type = [int]$_.SMBIOSMemoryType
     part_number = ([string]$_.PartNumber).Trim()
   }
 })
+
+# Read 64-bit qwMemorySize from Display adapter registry keys to avoid Win32_VideoController 4GB uint32 cap
+$regVramMap = @{}
+Get-ItemProperty "HKLM:\SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*" | ForEach-Object {
+  $desc = ([string]$_.DriverDesc).Trim()
+  $qw = $_.'HardwareInformation.qwMemorySize'
+  if ($desc -and $qw -is [long] -and $qw -gt 0) {
+    $regVramMap[$desc] = $qw
+  }
+}
+
 $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object {
-  $vramGb = if ($_.AdapterRAM -gt 0) { "{0:N1} GB" -f ($_.AdapterRAM / 1GB) } else { "集成/共享显存" }
+  $gName = ([string]$_.Name).Trim()
+  $vramBytes = if ($regVramMap.ContainsKey($gName)) { [double]$regVramMap[$gName] } else { [double]$_.AdapterRAM }
+  $vramGb = if ($vramBytes -gt 0) { "{0:N1} GB" -f ($vramBytes / 1GB) } else { "集成/共享显存" }
   @{
-    name = [string]$_.Name
-    manufacturer = [string]$_.AdapterCompatibility
+    name = $gName
+    manufacturer = ([string]$_.AdapterCompatibility).Trim()
     vram = $vramGb
-    driver_version = [string]$_.DriverVersion
+    driver_version = ([string]$_.DriverVersion).Trim()
   }
 })
+
 $disks = @(Get-CimInstance Win32_DiskDrive | ForEach-Object {
   @{
     model = ([string]$_.Model).Trim()
     size_gb = [math]::Round($_.Size / 1GB, 1)
-    interface_type = [string]$_.InterfaceType
-    media_type = [string]$_.MediaType
+    interface_type = ([string]$_.InterfaceType).Trim()
+    media_type = ([string]$_.MediaType).Trim()
   }
 })
-$monitors = @(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentHorizontalResolution -gt 0 } | ForEach-Object {
-  @{
-    name = [string]$_.Name
-    resolution = "$($_.CurrentHorizontalResolution) × $($_.CurrentVerticalResolution)"
-    refresh_rate = "$($_.CurrentRefreshRate) Hz"
+
+$wmiMonNames = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID | ForEach-Object {
+  if ($_.UserFriendlyName) {
+    (([char[]]($_.UserFriendlyName | Where-Object { $_ -ne 0 })) -join '').Trim()
   }
-})
+} | Where-Object { $_ })
+
+$rawMons = @(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentHorizontalResolution -gt 0 })
+$monitors = @()
+for ($i = 0; $i -lt $rawMons.Count; $i++) {
+  $mName = if ($i -lt $wmiMonNames.Count) { $wmiMonNames[$i] } else { ([string]$rawMons[$i].Name).Trim() }
+  $monitors += @{
+    name = $mName
+    resolution = "$($rawMons[$i].CurrentHorizontalResolution) × $($rawMons[$i].CurrentVerticalResolution)"
+    refresh_rate = "$($rawMons[$i].CurrentRefreshRate) Hz"
+  }
+}
+
 $nets = @(Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object { $_.IPEnabled -and $_.IPAddress } | ForEach-Object {
   $ipv4 = ($_.IPAddress | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' } | Select-Object -First 1)
   @{
-    name = [string]$_.Description
-    mac = [string]$_.MACAddress
-    ipv4 = [string]$ipv4
+    name = ([string]$_.Description).Trim()
+    mac = ([string]$_.MACAddress).Trim()
+    ipv4 = ([string]$ipv4).Trim()
   }
 })
+
 $uptimeSpan = (Get-Date) - $os.LastBootUpTime
 $uptimeStr = "{0} 天 {1} 小时 {2} 分钟" -f $uptimeSpan.Days, $uptimeSpan.Hours, $uptimeSpan.Minutes
 $totalMemGb = [math]::Round(($os.TotalVisibleMemorySize * 1KB) / 1GB, 1)
@@ -203,6 +423,44 @@ $obj | ConvertTo-Json -Depth 6 -Compress
             .to_string()
     };
 
+    let raw_modules = parsed
+        .pointer("/memory/modules")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+
+    let modules: Vec<MemoryModule> = raw_modules
+        .into_iter()
+        .map(|v| {
+            let smbios_code = v.get("smbios_type").and_then(|x| x.as_u64()).unwrap_or(0) as u32;
+            let module = MemoryModule {
+                slot: v.get("slot").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                manufacturer: v
+                    .get("manufacturer")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                capacity_gb: v.get("capacity_gb").and_then(|x| x.as_f64()).unwrap_or(0.0),
+                speed_mhz: v
+                    .get("speed_mhz")
+                    .and_then(|x| x.as_u64())
+                    .map(|n| n as u32),
+                memory_type: decode_smbios_memory_type(smbios_code).to_string(),
+                part_number: v
+                    .get("part_number")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+            };
+            normalize_memory_module(module)
+        })
+        .collect();
+
+    let total_gb = parsed
+        .pointer("/memory/total_gb")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0);
+
     Ok(HardwareSnapshot {
         collected_at: chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
         hostname: get_str("/hostname"),
@@ -227,10 +485,7 @@ $obj | ConvertTo-Json -Depth 6 -Compress
             bios_version: get_str("/motherboard/bios_version"),
             bios_date: get_str("/motherboard/bios_date"),
         },
-        memory: serde_json::from_value(parsed["memory"].clone()).unwrap_or(MemoryInfo {
-            total_gb: 0.0,
-            modules: vec![],
-        }),
+        memory: MemoryInfo { total_gb, modules },
         gpus: serde_json::from_value(parsed["gpus"].clone()).unwrap_or_default(),
         disks: serde_json::from_value(parsed["disks"].clone()).unwrap_or_default(),
         monitors: serde_json::from_value(parsed["monitors"].clone()).unwrap_or_default(),
@@ -256,7 +511,6 @@ fn collect_linux_hardware() -> Result<HardwareSnapshot> {
         hostname
     };
 
-    // OS info from /etc/os-release
     let os_release = fs::read_to_string("/etc/os-release").unwrap_or_default();
     let mut os_name = "Linux".to_string();
     let mut os_version = String::new();
@@ -285,7 +539,6 @@ fn collect_linux_hardware() -> Result<HardwareSnapshot> {
     let mins = (uptime_secs % 3600) / 60;
     let uptime = format!("{days} 天 {hours} 小时 {mins} 分钟");
 
-    // CPU info from /proc/cpuinfo
     let cpuinfo = fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
     let mut cpu_name = "Unknown CPU".to_string();
     let mut cpu_vendor = String::new();
@@ -321,13 +574,11 @@ fn collect_linux_hardware() -> Result<HardwareSnapshot> {
         "未知".into()
     };
 
-    // Motherboard / BIOS from /sys/class/dmi/id
     let mb_vendor = read_trim("/sys/class/dmi/id/board_vendor");
     let mb_product = read_trim("/sys/class/dmi/id/board_name");
     let bios_ver = read_trim("/sys/class/dmi/id/bios_version");
     let bios_date = read_trim("/sys/class/dmi/id/bios_date");
 
-    // Memory from /proc/meminfo
     let meminfo = fs::read_to_string("/proc/meminfo").unwrap_or_default();
     let total_kb: f64 = meminfo
         .lines()
@@ -337,7 +588,6 @@ fn collect_linux_hardware() -> Result<HardwareSnapshot> {
         .unwrap_or(0.0);
     let total_gb = (total_kb / 1024.0 / 1024.0 * 10.0).round() / 10.0;
 
-    // GPUs via lspci
     let mut gpus = Vec::new();
     if let Ok(out) = Command::new("lspci").arg("-mm").output() {
         let text = String::from_utf8_lossy(&out.stdout);
@@ -356,7 +606,6 @@ fn collect_linux_hardware() -> Result<HardwareSnapshot> {
         }
     }
 
-    // Disks via lsblk
     let mut disks = Vec::new();
     if let Ok(out) = Command::new("lsblk")
         .args(["-J", "-d", "-b", "-o", "NAME,MODEL,SIZE,TRAN,ROTA,TYPE"])
@@ -399,7 +648,6 @@ fn collect_linux_hardware() -> Result<HardwareSnapshot> {
         }
     }
 
-    // Monitors via /sys/class/drm/*/modes
     let mut monitors = Vec::new();
     if let Ok(entries) = fs::read_dir("/sys/class/drm") {
         for e in entries.flatten() {
@@ -421,7 +669,6 @@ fn collect_linux_hardware() -> Result<HardwareSnapshot> {
         }
     }
 
-    // Network interfaces via ip -j addr
     let mut network = Vec::new();
     if let Ok(out) = Command::new("ip").args(["-j", "addr"]).output() {
         if let Ok(arr) = serde_json::from_slice::<Vec<serde_json::Value>>(&out.stdout) {
@@ -501,6 +748,7 @@ fn collect_linux_hardware() -> Result<HardwareSnapshot> {
                 manufacturer: "物理内存总计".into(),
                 capacity_gb: total_gb,
                 speed_mhz: None,
+                memory_type: String::new(),
                 part_number: "Windows 下将显示每条插槽明细".into(),
             }],
         },

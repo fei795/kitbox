@@ -16,6 +16,7 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             persist: vec!["cpuz.ini".into()],
             update_source: UpdateSource::ScoopExtras {
                 slug: "cpu-z".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },
@@ -34,6 +35,7 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             ],
             update_source: UpdateSource::ScoopExtras {
                 slug: "coretemp".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },
@@ -82,6 +84,7 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             persist: vec![],
             update_source: UpdateSource::ScoopExtras {
                 slug: "gpu-z".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },
@@ -96,47 +99,53 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             persist: vec!["settings".into()],
             update_source: UpdateSource::ScoopExtras {
                 slug: "ddu".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },
         // ── 磁盘工具 ──────────────────────────────────────────────
         ToolDefinition {
             id: "crystaldiskinfo".into(),
-            name: "CrystalDiskInfo".into(),
-            subtitle: "SSD / HDD S.M.A.R.T. 健康度、通电时长与温度检测".into(),
+            name: "CrystalDiskInfo Shizuku".into(),
+            subtitle: "雫版 · SSD / HDD S.M.A.R.T. 健康度、通电时长与温度检测".into(),
             category: ToolCategory::Disk,
             homepage: "https://crystalmark.info/en/software/crystaldiskinfo/".into(),
             executable_candidates: vec![
-                "DiskInfo64.exe".into(),
                 "DiskInfo64S.exe".into(),
+                "DiskInfoA64S.exe".into(),
+                "DiskInfo64.exe".into(),
                 "DiskInfoA64.exe".into(),
             ],
             default_admin: true,
             persist: vec!["Smart".into(), "DiskInfo.ini".into()],
             update_source: UpdateSource::ScoopExtras {
                 slug: "crystaldiskinfo".into(),
+                variant_suffix: Some("Shizuku".into()),
             },
             is_custom: false,
         },
         ToolDefinition {
             id: "crystaldiskmark".into(),
-            name: "CrystalDiskMark".into(),
-            subtitle: "固态与机械硬盘顺序 / 4K 随机读写基准跑分".into(),
+            name: "CrystalDiskMark Shizuku".into(),
+            subtitle: "雫版 · 固态与机械硬盘顺序 / 4K 随机读写基准跑分".into(),
             category: ToolCategory::Disk,
             homepage: "https://crystalmark.info/en/software/crystaldiskmark/".into(),
             executable_candidates: vec![
-                "DiskMark64.exe".into(),
                 "DiskMark64S.exe".into(),
+                "DiskMarkA64S.exe".into(),
+                "DiskMark64.exe".into(),
                 "DiskMarkA64.exe".into(),
             ],
             default_admin: true,
             persist: vec![
                 "DiskMark32.ini".into(),
                 "DiskMark64.ini".into(),
+                "DiskMark64S.ini".into(),
                 "DiskMarkA64.ini".into(),
             ],
             update_source: UpdateSource::ScoopExtras {
                 slug: "crystaldiskmark".into(),
+                variant_suffix: Some("Shizuku".into()),
             },
             is_custom: false,
         },
@@ -151,6 +160,7 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             persist: vec!["Options.ini".into()],
             update_source: UpdateSource::ScoopExtras {
                 slug: "diskgenius".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },
@@ -172,6 +182,7 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             ],
             update_source: UpdateSource::ScoopExtras {
                 slug: "aida64extreme".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },
@@ -186,6 +197,7 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             persist: vec!["HWiNFO64.INI".into()],
             update_source: UpdateSource::ScoopExtras {
                 slug: "hwinfo".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },
@@ -201,6 +213,7 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             persist: vec![],
             update_source: UpdateSource::ScoopExtras {
                 slug: "geekuninstaller".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },
@@ -215,6 +228,7 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             persist: vec!["Rufus".into(), "rufus.ini".into()],
             update_source: UpdateSource::ScoopExtras {
                 slug: "rufus".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },
@@ -233,6 +247,7 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             persist: vec!["log.txt".into(), "Ventoy2Disk.ini".into(), "ventoy.json".into()],
             update_source: UpdateSource::ScoopExtras {
                 slug: "ventoy".into(),
+                variant_suffix: None,
             },
             is_custom: false,
         },

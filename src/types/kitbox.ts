@@ -13,7 +13,7 @@ export type ViewMode = "grid" | "compact";
 export type ThemeMode = "system" | "light" | "dark";
 
 export type UpdateSource =
-  | { type: "scoop_extras"; slug: string }
+  | { type: "scoop_extras"; slug: string; variant_suffix?: string | null }
   | { type: "github_release"; owner: string; repo: string; asset_regex: string }
   | { type: "manual" };
 
@@ -107,6 +107,7 @@ export interface HardwareSnapshot {
       manufacturer: string;
       capacity_gb: number;
       speed_mhz: number | null;
+      memory_type?: string;
       part_number: string;
     }[];
   };

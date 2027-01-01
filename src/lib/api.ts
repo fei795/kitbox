@@ -31,8 +31,8 @@ let mockTools: ToolView[] = [
   makeMock("zentimings", "ZenTimings", "AMD Ryzen 平台内存全时序、电压与 FCLK/UCLK 查看器", "memory", "GitHub (irusanov/ZenTimings)", false, null, "144.797", false),
   makeMock("gpu-z", "GPU-Z", "显卡核心规格、显存颗粒、PCIe 通道与传感器检测", "gpu", "Scoop Extras (gpu-z)", true, "2.71.0", "2.72.0", true),
   makeMock("ddu", "DDU", "Display Driver Uninstaller — 彻底清除显卡/声卡驱动残留", "gpu", "Scoop Extras (ddu)", false, null, "18.1.6.4", false),
-  makeMock("crystaldiskinfo", "CrystalDiskInfo", "SSD / HDD S.M.A.R.T. 健康度、通电时长与温度检测", "disk", "Scoop Extras (crystaldiskinfo)", true, "9.9.6", "9.9.6", true),
-  makeMock("crystaldiskmark", "CrystalDiskMark", "固态与机械硬盘顺序 / 4K 随机读写基准跑分", "disk", "Scoop Extras (crystaldiskmark)", true, "9.0.2", "9.0.4", false),
+  makeMock("crystaldiskinfo", "CrystalDiskInfo Shizuku", "雫版 · SSD / HDD S.M.A.R.T. 健康度、通电时长与温度检测", "disk", "Scoop (crystaldiskinfo · Shizuku)", true, "9.9.6-Shizuku", "9.9.6-Shizuku", true),
+  makeMock("crystaldiskmark", "CrystalDiskMark Shizuku", "雫版 · 固态与机械硬盘顺序 / 4K 随机读写基准跑分", "disk", "Scoop (crystaldiskmark · Shizuku)", true, "9.0.2-Shizuku", "9.0.4-Shizuku", false),
   makeMock("diskgenius", "DiskGenius", "专业磁盘分区管理、坏道检测、数据恢复与系统迁移", "disk", "Scoop Extras (diskgenius)", true, "本地导入", "6.3.0.1909", false, true),
   makeMock("aida64", "AIDA64", "全能硬件检测、内存缓存跑分与 FPU 烤机稳定性测试", "system", "Scoop Extras (aida64extreme)", true, "8.50.8600", "8.50.8600", true),
   makeMock("hwinfo", "HWiNFO64", "硬核全平台传感器、供电功耗、总线与硬件拓扑监控", "system", "Scoop Extras (hwinfo)", true, "8.68-6090", "8.70-6150", true),
@@ -110,8 +110,8 @@ const mockHardware: HardwareSnapshot = {
   memory: {
     total_gb: 32,
     modules: [
-      { slot: "DIMM_A2", manufacturer: "G.Skill", capacity_gb: 16, speed_mhz: 6000, part_number: "F5-6000J2836G16G" },
-      { slot: "DIMM_B2", manufacturer: "G.Skill", capacity_gb: 16, speed_mhz: 6000, part_number: "F5-6000J2836G16G" },
+      { slot: "DIMM_A2", manufacturer: "G.Skill", capacity_gb: 16, speed_mhz: 6000, memory_type: "DDR5", part_number: "F5-6000J2836G16G" },
+      { slot: "DIMM_B2", manufacturer: "G.Skill", capacity_gb: 16, speed_mhz: 6000, memory_type: "DDR5", part_number: "F5-6000J2836G16G" },
     ],
   },
   gpus: [

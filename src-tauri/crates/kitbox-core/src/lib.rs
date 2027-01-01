@@ -100,6 +100,64 @@ mod tests {
         assert!(txt.contains("处理器"));
     }
 
+    #[test]
+    fn memory_normalization_cleans_unknown_and_decodes_jedec() {
+        use crate::hardware::{decode_smbios_memory_type, normalize_memory_module};
+        use crate::models::MemoryModule;
+
+        assert_eq!(decode_smbios_memory_type(34), "DDR5");
+        assert_eq!(decode_smbios_memory_type(26), "DDR4");
+
+        // Unknown manufacturer with recognizable PartNumber -> infer brand
+        let m1 = normalize_memory_module(MemoryModule {
+            slot: "DIMM_A2".into(),
+            manufacturer: "Unknown".into(),
+            capacity_gb: 16.0,
+            speed_mhz: Some(6000),
+            memory_type: "DDR5".into(),
+            part_number: "F5-6000J3038F16G".into(),
+        });
+        assert_eq!(m1.manufacturer, "G.Skill");
+
+        // JEDEC hex vendor code -> decode brand
+        let m2 = normalize_memory_module(MemoryModule {
+            slot: "DIMM_B2".into(),
+            manufacturer: "80AD".into(),
+            capacity_gb: 16.0,
+            speed_mhz: Some(5600),
+            memory_type: "DDR5".into(),
+            part_number: "Unknown".into(),
+        });
+        assert_eq!(m2.manufacturer, "SK Hynix");
+        assert!(m2.part_number.is_empty());
+
+        // Totally unknown BIOS strings -> clean DDR type fallback, never "Unknown"
+        let m3 = normalize_memory_module(MemoryModule {
+            slot: "Slot 1".into(),
+            manufacturer: "Unknown".into(),
+            capacity_gb: 16.0,
+            speed_mhz: Some(4800),
+            memory_type: "LPDDR5".into(),
+            part_number: "0000".into(),
+        });
+        assert_eq!(m3.manufacturer, "LPDDR5 内存");
+        assert!(m3.part_number.is_empty());
+    }
+
+    #[test]
+    fn shizuku_variant_suffix_rewrites_sourceforge_url() {
+        let cdi = json!({
+            "version": "9.9.6",
+            "url": "https://sourceforge.net/projects/crystaldiskinfo/files/9.9.6/CrystalDiskInfo9_9_6.zip",
+            "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        });
+        let mut info = parse_scoop_manifest(&cdi).unwrap();
+        updater::apply_variant_suffix(&mut info, "Shizuku");
+        assert_eq!(info.version, "9.9.6-Shizuku");
+        assert!(info.download_url.ends_with("CrystalDiskInfo9_9_6Shizuku.zip/download"));
+        assert!(info.sha256.is_none());
+    }
+
     #[tokio::test]
     async fn live_update_check_smoke_cpu_z_and_tm5() {
         let settings = AppSettings {
@@ -113,13 +171,28 @@ mod tests {
         let tools = builtin_tools();
         let cpuz = tools.iter().find(|t| t.id == "cpu-z").unwrap();
         let tm5 = tools.iter().find(|t| t.id == "tm5").unwrap();
+        let gpuz = tools.iter().find(|t| t.id == "gpu-z").unwrap();
         assert!(matches!(cpuz.update_source, UpdateSource::ScoopExtras { .. }));
         assert!(matches!(tm5.update_source, UpdateSource::GitHubRelease { .. }));
+        assert!(matches!(gpuz.update_source, UpdateSource::ScoopExtras { .. }));
 
         let r1 = updater::resolve_remote_release(cpuz, &settings).await.unwrap().unwrap();
         assert!(!r1.version.is_empty());
         let r2 = updater::resolve_remote_release(tm5, &settings).await.unwrap().unwrap();
         assert!(!r2.version.is_empty());
         assert!(r2.download_url.contains("TestMem5"));
+        let r3 = updater::resolve_remote_release(gpuz, &settings).await.unwrap().unwrap();
+        assert!(!r3.version.is_empty());
+        // Verify GPU-Z download URL actually returns 200/206 with Scoop/1.0 UA (not 404!)
+        let client = updater::build_http_client(&settings, true).unwrap();
+        let resp = client.get(&r3.download_url).header("Range", "bytes=0-1023").send().await.unwrap();
+        assert!(resp.status().is_success(), "GPU-Z download returned HTTP {}", resp.status());
+
+        // Verify CrystalDiskInfo Shizuku URL returns 200/206
+        let cdi = tools.iter().find(|t| t.id == "crystaldiskinfo").unwrap();
+        let r4 = updater::resolve_remote_release(cdi, &settings).await.unwrap().unwrap();
+        assert!(r4.download_url.contains("Shizuku.zip"));
+        let resp4 = client.get(&r4.download_url).header("Range", "bytes=0-1023").send().await.unwrap();
+        assert!(resp4.status().is_success(), "CrystalDiskInfo Shizuku returned HTTP {}", resp4.status());
     }
 }

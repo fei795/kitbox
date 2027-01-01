@@ -224,7 +224,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <div className="flex items-center gap-2.5">
           <Info size={16} style={{ color: "var(--accent)" }} />
           <span>
-            <strong style={{ color: "var(--text-primary)" }}>KitBox v0.1.0</strong> · 基于 Tauri 2 + Rust 构建 · 极简专属滚动更新工具箱
+            <strong style={{ color: "var(--text-primary)" }}>KitBox v0.1.1</strong> · 基于 Tauri 2 + Rust 构建 · 极简专属滚动更新工具箱
           </span>
         </div>
         <span className="tabular-nums text-[11.5px]" style={{ color: "var(--text-tertiary)" }}>

@@ -19,11 +19,25 @@ use walkdir::WalkDir;
 const SEVENZ_MAGIC: &[u8; 6] = b"7z\xbc\xaf\x27\x1c";
 
 pub fn build_http_client(settings: &AppSettings, follow_redirects: bool) -> Result<Client> {
+    // Scoop's official User-Agent is recognized by TechPowerUp (GPU-Z) and SourceForge mirrors
+    // for direct binary downloads without HTML countdowns or 404 rejections.
+    build_http_client_with_ua(
+        settings,
+        follow_redirects,
+        "Scoop/1.0 (+http://scoop.sh/) PowerShell/7.4 (Windows NT 10.0; Win64; x64; Desktop)",
+    )
+}
+
+fn build_http_client_with_ua(
+    settings: &AppSettings,
+    follow_redirects: bool,
+    ua: &str,
+) -> Result<Client> {
     let mut builder = Client::builder()
         // Non-browser UA ensures SourceForge returns direct binary redirects instead of HTML.
-        .user_agent("KitBox/0.1 (Scoop-Compatible; Windows NT 10.0; Win64; x64)")
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(300));
+        .user_agent(ua)
+        .connect_timeout(Duration::from_secs(20))
+        .read_timeout(Duration::from_secs(60));
 
     if !follow_redirects {
         builder = builder.redirect(Policy::none());
@@ -67,8 +81,14 @@ pub async fn resolve_remote_release(
 ) -> Result<Option<RemoteReleaseInfo>> {
     match &def.update_source {
         UpdateSource::Manual => Ok(None),
-        UpdateSource::ScoopExtras { slug } => {
-            let info = resolve_scoop_extras(slug, settings).await?;
+        UpdateSource::ScoopExtras {
+            slug,
+            variant_suffix,
+        } => {
+            let mut info = resolve_scoop_extras(slug, settings).await?;
+            if let Some(suffix) = variant_suffix {
+                apply_variant_suffix(&mut info, suffix);
+            }
             Ok(Some(info))
         }
         UpdateSource::GitHubRelease {
@@ -78,6 +98,34 @@ pub async fn resolve_remote_release(
         } => {
             let info = resolve_github_release(owner, repo, asset_regex, settings).await?;
             Ok(Some(info))
+        }
+    }
+}
+
+/// Rewrites e.g. `CrystalDiskInfo9_9_6.zip/download` -> `CrystalDiskInfo9_9_6Shizuku.zip/download`
+/// and clears standard-edition sha256 since the variant zip has a different hash.
+pub fn apply_variant_suffix(info: &mut RemoteReleaseInfo, suffix: &str) {
+    let suffix = suffix.trim();
+    if suffix.is_empty() {
+        return;
+    }
+    let has_sf_dl = info.download_url.ends_with("/download");
+    let base = if has_sf_dl {
+        info.download_url.trim_end_matches("/download")
+    } else {
+        info.download_url.as_str()
+    };
+    if let Some(dot_idx) = base.rfind('.') {
+        let prefix = &base[..dot_idx];
+        let ext = &base[dot_idx..];
+        if !prefix.to_lowercase().ends_with(&suffix.to_lowercase()) {
+            let mut rewritten = format!("{prefix}{suffix}{ext}");
+            if has_sf_dl {
+                rewritten.push_str("/download");
+            }
+            info.download_url = rewritten;
+            info.version = format!("{}-{suffix}", info.version);
+            info.sha256 = None;
         }
     }
 }
