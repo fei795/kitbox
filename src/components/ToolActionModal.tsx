@@ -181,7 +181,7 @@ export const ImportToolModal: React.FC<ImportToolModalProps> = ({
     <ModalShell title={`导入本地 ${tool.definition.name}`} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         <p className="text-[12.5px] m-0 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-          适合导入你本地已配置好的版本（如已激活/汉化的 AIDA64、DiskGenius 或带自定义配置的 TM5）。导入后可锁定版本避免被滚动更新覆盖。
+          适合导入你本地已配置好的版本（如已汉化的 DiskGenius 或带自定义配置的 TM5）。导入后可锁定版本避免被滚动更新覆盖。
         </p>
 
         <div>

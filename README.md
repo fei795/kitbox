@@ -4,11 +4,11 @@
 
 ## 核心特性
 
-- **极简克制**：仅精选 6 大分类共 **14 款高频工具**（CPU-Z、Core Temp、TM5、ZenTimings、GPU-Z、DDU、CrystalDiskInfo、CrystalDiskMark、DiskGenius、AIDA64、HWiNFO64、Geek Uninstaller、Rufus、Ventoy），无广告、无推广脚本、无多余内置重功能。
+- **极简克制**：仅精选 6 大分类共 **14 款高频工具**（CPU-Z、Core Temp、TM5、ZenTimings、GPU-Z、DDU、CrystalDiskInfo Shizuku、CrystalDiskMark Shizuku、DiskGenius、HWiNFO64、RTSS、Geek Uninstaller、Rufus、Ventoy），无广告、无推广脚本、无多余内置重功能。
 - **启动器与工具彻底解耦，独立滚动更新**：
   - 12 款工具直连 `ScoopInstaller/Extras` 清单，2 款（TM5 / ZenTimings）直连 GitHub Release（绕开 GitHub API 匿名限流）。
   - Rust 后端内置 `zip` 与 `sevenz-rust2`（支持 `.zip`、`.7z` 以及 DDU 的 7z 自解压 `.exe`），无需在系统里预装 7-Zip。
-  - 更新前校验 SHA-256，替换时自动保留每个工具的配置文件（`pkey.txt`、`aida64.ini`、`DiskInfo.ini`、TM5 `bin/` 配置、`HWiNFO64.INI`、`rufus.ini`、`ventoy.json` 等）。
+  - 更新前校验 SHA-256，替换时自动保留每个工具的配置文件（`DiskInfo.ini`、TM5 `bin/` 配置、`HWiNFO64.INI`、RTSS `Profiles/`、`rufus.ini`、`ventoy.json` 等）。
   - 支持单工具**版本锁定**、**从本地文件夹导入**，以及从已解压的**图吧工具箱一键迁入**。
 - **Win11 Fluent UI**：支持 Mica 材质（Windows 11）、浅/深色主题、侧栏分类导航 + 卡片网格 / 一屏紧凑全览双视图。
 - **静态硬件配置清单**：按需一次性采集 CPU、主板与 BIOS、内存条明细、显卡、硬盘、显示器与网络信息，零后台轮询、无需内核驱动，支持一键复制配置单。

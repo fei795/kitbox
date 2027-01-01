@@ -427,6 +427,11 @@ where
         }
     }
 
+    // Handle nested NSIS installer inside RTSS zip package (portable unpack via 7z or silent NSIS)
+    if def.id == "rtss" {
+        unpack_rtss_nested_installer(&staging_dir)?;
+    }
+
     let _ = fs::remove_file(&download_file);
 
     // Preserve user configuration files from the existing installation
@@ -707,6 +712,127 @@ fn unwrap_single_root_if_needed(dest_dir: &Path, strip_prefix: Option<&str>) -> 
             let _ = fs::remove_dir_all(&tmp_swap);
         }
     }
+    Ok(())
+}
+
+fn find_7z_executable() -> Option<PathBuf> {
+    #[allow(unused_mut)]
+    let mut candidates: Vec<PathBuf> = vec![PathBuf::from("7z"), PathBuf::from("7za")];
+    #[cfg(target_os = "windows")]
+    {
+        candidates.push(PathBuf::from(r"C:\Program Files\7-Zip\7z.exe"));
+        candidates.push(PathBuf::from(r"C:\Program Files (x86)\7-Zip\7z.exe"));
+        if let Ok(profile) = std::env::var("USERPROFILE") {
+            candidates.push(PathBuf::from(&profile).join(r"scoop\shims\7z.exe"));
+            candidates.push(PathBuf::from(&profile).join(r"scoop\apps\7zip\current\7z.exe"));
+        }
+    }
+    for cand in candidates {
+        let ok = std::process::Command::new(&cand)
+            .arg("i")
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if ok {
+            return Some(cand);
+        }
+    }
+    None
+}
+
+/// Unpacks `RTSSSetup*.exe` (NSIS-3 installer inside Guru3D's zip) into a clean portable RTSS directory.
+/// Prefers 7-Zip portable NSIS extraction (zero UAC / zero registry); falls back on Windows to NSIS `/S /D=...`.
+fn unpack_rtss_nested_installer(staging_dir: &Path) -> Result<()> {
+    let installer = fs::read_dir(staging_dir)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| {
+            p.is_file()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|s| {
+                        let lo = s.to_lowercase();
+                        lo.contains("rtsssetup") && lo.ends_with(".exe")
+                    })
+                    .unwrap_or(false)
+        });
+
+    let Some(installer_path) = installer else {
+        return Ok(());
+    };
+
+    let mut extracted = false;
+    if let Some(sevenz) = find_7z_executable() {
+        let mut cmd = std::process::Command::new(sevenz);
+        cmd.args([
+            "x",
+            "-tNsis",
+            "-y",
+            &format!("-o{}", staging_dir.display()),
+        ])
+        .arg(&installer_path);
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000);
+        }
+        let status = cmd.status().context("调用 7z 解包 RTSS 安装包失败")?;
+        if status.success() {
+            extracted = true;
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    if !extracted {
+        use std::os::windows::process::CommandExt;
+        // Fallback when 7-Zip is not installed: invoke NSIS silent unpack to exact staging_dir
+        let inst = installer_path.to_string_lossy().replace('\'', "''");
+        let dest = staging_dir.to_string_lossy().replace('\'', "''");
+        let ps = format!(
+            "Start-Process -FilePath '{inst}' -ArgumentList '/S','/D={dest}' -Verb RunAs -Wait"
+        );
+        let status = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &ps])
+            .creation_flags(0x0800_0000)
+            .status()
+            .context("静默解包 RTSS 安装包失败")?;
+        if status.success() {
+            extracted = true;
+        }
+    }
+
+    if !extracted {
+        bail!("RTSS 官方包为 NSIS 格式，请安装 7-Zip 或在 Windows 下以管理员权限完成解包");
+    }
+
+    // Mirror Scoop's post-unpack portable cleanup for RTSS
+    let _ = fs::remove_file(&installer_path);
+    for entry in fs::read_dir(staging_dir)?.filter_map(|e| e.ok()) {
+        let name = entry.file_name().to_string_lossy().to_lowercase();
+        if name.starts_with('$')
+            || name.contains("guru3d")
+            || name.starts_with("uninstall")
+            || name == "redist"
+        {
+            let p = entry.path();
+            if p.is_dir() {
+                let _ = fs::remove_dir_all(p);
+            } else {
+                let _ = fs::remove_file(p);
+            }
+        }
+    }
+
+    for dll in ["RTSSHooks.dll", "RTSSHooks64.dll"] {
+        let copy_path = staging_dir.join(format!("{dll}.copy"));
+        let target_path = staging_dir.join(dll);
+        if copy_path.exists() && !target_path.exists() {
+            let _ = fs::rename(&copy_path, &target_path);
+        }
+    }
+
     Ok(())
 }
 

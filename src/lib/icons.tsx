@@ -17,8 +17,8 @@ const PALETTE: Record<string, { bg: [string, string]; label: string; glyph?: str
   crystaldiskinfo: { bg: ["#0EA5E9", "#6366F1"], label: "CDI" },
   crystaldiskmark: { bg: ["#2563EB", "#06B6D4"], label: "CDM" },
   diskgenius: { bg: ["#0D9488", "#14B8A6"], label: "DG" },
-  aida64: { bg: ["#E11D48", "#F43F5E"], label: "A64" },
   hwinfo: { bg: ["#1D4ED8", "#3B82F6"], label: "HW" },
+  rtss: { bg: ["#0F766E", "#06B6D4"], label: "RTSS" },
   geekuninstaller: { bg: ["#16A34A", "#22C55E"], label: "GK" },
   rufus: { bg: ["#334155", "#475569"], label: "RF" },
   ventoy: { bg: ["#4338CA", "#6366F1"], label: "VT" },
@@ -38,7 +38,7 @@ export const ToolBadgeIcon: React.FC<ToolIconProps> = ({ id, category, size = 40
   const [c1, c2] = meta ? meta.bg : CAT_FALLBACK[category];
   const label = meta ? meta.label : id.slice(0, 2).toUpperCase();
   const gradId = `kitbox-grad-${id.replace(/[^a-zA-Z0-9_-]/g, "")}-${size}`;
-  const fontSize = label.length >= 3 ? 11.5 : 13.5;
+  const fontSize = label.length >= 4 ? 9.8 : label.length === 3 ? 11.5 : 13.5;
 
   return (
     <svg

@@ -166,27 +166,6 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
         },
         // ── 综合工具 ──────────────────────────────────────────────
         ToolDefinition {
-            id: "aida64".into(),
-            name: "AIDA64".into(),
-            subtitle: "全能硬件检测、内存缓存跑分与 FPU 烤机稳定性测试".into(),
-            category: ToolCategory::System,
-            homepage: "https://www.aida64.com/".into(),
-            executable_candidates: vec!["aida64.exe".into()],
-            default_admin: true,
-            persist: vec![
-                "Reports".into(),
-                "aida64.reg.ini".into(),
-                "aida64.sst.ini".into(),
-                "pkey.txt".into(),
-                "aida64.ini".into(),
-            ],
-            update_source: UpdateSource::ScoopExtras {
-                slug: "aida64extreme".into(),
-                variant_suffix: None,
-            },
-            is_custom: false,
-        },
-        ToolDefinition {
             id: "hwinfo".into(),
             name: "HWiNFO64".into(),
             subtitle: "硬核全平台传感器、供电功耗、总线与硬件拓扑监控".into(),
@@ -197,6 +176,26 @@ pub fn builtin_tools() -> Vec<ToolDefinition> {
             persist: vec!["HWiNFO64.INI".into()],
             update_source: UpdateSource::ScoopExtras {
                 slug: "hwinfo".into(),
+                variant_suffix: None,
+            },
+            is_custom: false,
+        },
+        ToolDefinition {
+            id: "rtss".into(),
+            name: "RTSS".into(),
+            subtitle: "RivaTuner Statistics Server — 游戏内 / 桌面高精度 OSD 监控与锁帧（搭配 HWiNFO64）".into(),
+            category: ToolCategory::System,
+            homepage: "https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/".into(),
+            executable_candidates: vec!["RTSS.exe".into()],
+            default_admin: true,
+            persist: vec![
+                "Profiles".into(),
+                "Plugins/Client/Overlays".into(),
+                "Plugins/Client".into(),
+                "EncoderServer.cfg".into(),
+            ],
+            update_source: UpdateSource::ScoopExtras {
+                slug: "rtss".into(),
                 variant_suffix: None,
             },
             is_custom: false,
@@ -267,7 +266,6 @@ pub fn tuba_archive_subpath(tool_id: &str) -> Option<&'static str> {
         "crystaldiskinfo" => Some("tools/硬盘工具/CrystalDiskInfo"),
         "crystaldiskmark" => Some("tools/硬盘工具/CrystalDiskMark"),
         "diskgenius" => Some("tools/硬盘工具/DiskGenius"),
-        "aida64" => Some("tools/综合检测/AIDA64"),
         "hwinfo" => Some("tools/综合检测/hwinfo"),
         "geekuninstaller" => Some("tools/其他工具/Geek Uninstaller"),
         "rufus" => Some("tools/其他工具/rufus"),

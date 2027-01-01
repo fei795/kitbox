@@ -30,8 +30,8 @@ mod tests {
             "crystaldiskinfo",
             "crystaldiskmark",
             "diskgenius",
-            "aida64",
             "hwinfo",
+            "rtss",
             "geekuninstaller",
             "rufus",
             "ventoy",
@@ -194,5 +194,11 @@ mod tests {
         assert!(r4.download_url.contains("Shizuku.zip"));
         let resp4 = client.get(&r4.download_url).header("Range", "bytes=0-1023").send().await.unwrap();
         assert!(resp4.status().is_success(), "CrystalDiskInfo Shizuku returned HTTP {}", resp4.status());
+
+        // Verify RTSS resolves from Scoop Extras with SHA-256
+        let rtss = tools.iter().find(|t| t.id == "rtss").unwrap();
+        let r5 = updater::resolve_remote_release(rtss, &settings).await.unwrap().unwrap();
+        assert!(!r5.version.is_empty());
+        assert!(r5.sha256.is_some());
     }
 }
