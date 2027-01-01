@@ -315,7 +315,7 @@ export const App: React.FC = () => {
     if (nav === "all") {
       return {
         title: "全部工具",
-        subtitle: "精选 14 款常用硬件与系统工具 · 支持按需下载与独立滚动更新",
+        subtitle: "精选常用硬件调教、烤机与系统工具 · 支持按需下载与独立滚动更新",
         grouped: true,
       };
     }

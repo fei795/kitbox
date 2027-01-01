@@ -99,6 +99,20 @@ pub async fn resolve_remote_release(
             let info = resolve_github_release(owner, repo, asset_regex, settings).await?;
             Ok(Some(info))
         }
+        UpdateSource::DirectArchive {
+            version,
+            url,
+            sha256,
+            ..
+        } => Ok(Some(RemoteReleaseInfo {
+            version: version.clone(),
+            download_url: url.clone(),
+            sha256: sha256.clone(),
+            extract_dir: None,
+            rename_to: None,
+            force_archive_ext: None,
+            extra_persist: vec![],
+        })),
     }
 }
 

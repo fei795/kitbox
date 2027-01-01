@@ -38,6 +38,12 @@ pub enum UpdateSource {
         repo: String,
         asset_regex: String,
     },
+    DirectArchive {
+        version: String,
+        url: String,
+        sha256: Option<String>,
+        provider: String,
+    },
     Manual,
 }
 
@@ -50,6 +56,7 @@ impl UpdateSource {
             } => format!("Scoop ({slug} · {v})"),
             UpdateSource::ScoopExtras { slug, .. } => format!("Scoop Extras ({slug})"),
             UpdateSource::GitHubRelease { owner, repo, .. } => format!("GitHub ({owner}/{repo})"),
+            UpdateSource::DirectArchive { provider, .. } => provider.clone(),
             UpdateSource::Manual => "手动 / 本地导入".to_string(),
         }
     }

@@ -27,6 +27,9 @@ let mockSettings: AppSettings = {
 let mockTools: ToolView[] = [
   makeMock("cpu-z", "CPU-Z", "权威 CPU、主板、内存规格与实时频率检测", "cpu", "Scoop Extras (cpu-z)", true, "3.01.0", "3.02.1", true),
   makeMock("coretemp", "Core Temp", "轻量级 CPU 每核心温度与功耗监控", "cpu", "Scoop Extras (coretemp)", true, "1.21", "1.21", false),
+  makeMock("smudebugtool", "SMUDebugTool", "AMD Ryzen PBO / Curve Optimizer 分核负压与 SMU 调试工具", "cpu", "GitHub (irusanov/SMUDebugTool)", false, null, "1.45", false),
+  makeMock("y-cruncher", "y-cruncher", "硬核 CPU / IMC / 内存稳定性压测（VT3 / VST / N63）与圆周率跑分", "cpu", "GitHub (Mysticial/y-cruncher)", false, null, "0.8.7.9547b", false),
+  makeMock("cinebench-r23", "Cinebench R23", "经典 CPU 单核 / 多核渲染性能基准测试与 10 分钟稳定性烤机", "cpu", "Maxon 官方直链", false, null, "23.200", false),
   makeMock("tm5", "TestMem5 (TM5)", "内存超频与稳定性压力测试（保留自定义烤机配置）", "memory", "GitHub (CoolCmd/TestMem5)", true, "0.13.1", "0.13.1", false),
   makeMock("zentimings", "ZenTimings", "AMD Ryzen 平台内存全时序、电压与 FCLK/UCLK 查看器", "memory", "GitHub (irusanov/ZenTimings)", false, null, "144.797", false),
   makeMock("gpu-z", "GPU-Z", "显卡核心规格、显存颗粒、PCIe 通道与传感器检测", "gpu", "Scoop Extras (gpu-z)", true, "2.71.0", "2.72.0", true),

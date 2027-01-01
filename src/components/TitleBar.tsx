@@ -114,7 +114,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           onClick={onCheckUpdates}
           disabled={checking}
           className="fluent-btn !py-1 !px-2.5 !text-[12px]"
-          title="检查全部 14 款工具的上游最新版本"
+          title="检查全部工具的上游最新版本"
         >
           <RefreshCw size={13} className={checking ? "animate-spin" : ""} />
           <span>{checking ? "检查中..." : "检查更新"}</span>

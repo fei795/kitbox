@@ -10,6 +10,9 @@ interface ToolIconProps {
 const PALETTE: Record<string, { bg: [string, string]; label: string; glyph?: string }> = {
   "cpu-z": { bg: ["#4F46E5", "#2563EB"], label: "CZ" },
   coretemp: { bg: ["#EA580C", "#F59E0B"], label: "°C" },
+  smudebugtool: { bg: ["#B91C1C", "#EF4444"], label: "SMU" },
+  "y-cruncher": { bg: ["#9333EA", "#EC4899"], label: "YC" },
+  "cinebench-r23": { bg: ["#1E40AF", "#0EA5E9"], label: "R23" },
   tm5: { bg: ["#7C3AED", "#A855F7"], label: "TM5" },
   zentimings: { bg: ["#DC2626", "#F97316"], label: "ZEN" },
   "gpu-z": { bg: ["#059669", "#10B981"], label: "GZ" },

@@ -16,13 +16,16 @@ mod tests {
     use std::fs;
 
     #[test]
-    fn builtin_registry_has_all_14_curated_tools() {
+    fn builtin_registry_has_all_curated_tools() {
         let tools = builtin_tools();
-        assert_eq!(tools.len(), 14);
+        assert_eq!(tools.len(), 17);
         let ids: Vec<&str> = tools.iter().map(|t| t.id.as_str()).collect();
         for expected in [
             "cpu-z",
             "coretemp",
+            "smudebugtool",
+            "y-cruncher",
+            "cinebench-r23",
             "tm5",
             "zentimings",
             "gpu-z",
@@ -200,5 +203,19 @@ mod tests {
         let r5 = updater::resolve_remote_release(rtss, &settings).await.unwrap().unwrap();
         assert!(!r5.version.is_empty());
         assert!(r5.sha256.is_some());
+
+        // Verify SMUDebugTool, y-cruncher, and Cinebench R23
+        let smu = tools.iter().find(|t| t.id == "smudebugtool").unwrap();
+        let r6 = updater::resolve_remote_release(smu, &settings).await.unwrap().unwrap();
+        assert!(r6.download_url.contains("SMUDebugTool"));
+
+        let yc = tools.iter().find(|t| t.id == "y-cruncher").unwrap();
+        let r7 = updater::resolve_remote_release(yc, &settings).await.unwrap().unwrap();
+        assert!(r7.download_url.contains("y-cruncher"));
+
+        let r23 = tools.iter().find(|t| t.id == "cinebench-r23").unwrap();
+        let r8 = updater::resolve_remote_release(r23, &settings).await.unwrap().unwrap();
+        let resp8 = client.get(&r8.download_url).header("Range", "bytes=0-1023").send().await.unwrap();
+        assert!(resp8.status().is_success(), "Cinebench R23 returned HTTP {}", resp8.status());
     }
 }

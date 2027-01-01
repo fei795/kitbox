@@ -11,7 +11,8 @@ async fn main() {
         Err(e) => eprintln!("Hardware check failed: {e}\n"),
     }
 
-    println!("=== 2. 全部 14 款工具上游滚动更新源并发解析测试 ===");
+    let tools = builtin_tools();
+    println!("=== 2. 全部 {} 款工具上游滚动更新源并发解析测试 ===", tools.len());
     let settings = AppSettings {
         tools_dir: String::new(),
         proxy_url: None,
@@ -22,7 +23,7 @@ async fn main() {
     };
 
     let mut handles = Vec::new();
-    for def in builtin_tools() {
+    for def in tools {
         let cfg = settings.clone();
         handles.push(tokio::spawn(async move {
             let res = resolve_remote_release(&def, &cfg).await;

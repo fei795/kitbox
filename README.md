@@ -4,7 +4,7 @@
 
 ## 核心特性
 
-- **极简克制**：仅精选 6 大分类共 **14 款高频工具**（CPU-Z、Core Temp、TM5、ZenTimings、GPU-Z、DDU、CrystalDiskInfo Shizuku、CrystalDiskMark Shizuku、DiskGenius、HWiNFO64、RTSS、Geek Uninstaller、Rufus、Ventoy），无广告、无推广脚本、无多余内置重功能。
+- **极简克制**：仅精选 6 大分类共 **17 款高频工具**（CPU-Z、Core Temp、SMUDebugTool、y-cruncher、Cinebench R23、TM5、ZenTimings、GPU-Z、DDU、CrystalDiskInfo Shizuku、CrystalDiskMark Shizuku、DiskGenius、HWiNFO64、RTSS、Geek Uninstaller、Rufus、Ventoy），无广告、无推广脚本、无多余内置重功能。
 - **启动器与工具彻底解耦，独立滚动更新**：
   - 12 款工具直连 `ScoopInstaller/Extras` 清单，2 款（TM5 / ZenTimings）直连 GitHub Release（绕开 GitHub API 匿名限流）。
   - Rust 后端内置 `zip` 与 `sevenz-rust2`（支持 `.zip`、`.7z` 以及 DDU 的 7z 自解压 `.exe`），无需在系统里预装 7-Zip。

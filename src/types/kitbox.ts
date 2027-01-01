@@ -15,6 +15,7 @@ export type ThemeMode = "system" | "light" | "dark";
 export type UpdateSource =
   | { type: "scoop_extras"; slug: string; variant_suffix?: string | null }
   | { type: "github_release"; owner: string; repo: string; asset_regex: string }
+  | { type: "direct_archive"; version: string; url: string; sha256: string | null; provider: string }
   | { type: "manual" };
 
 export interface ToolDefinition {
