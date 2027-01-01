@@ -1,0 +1,35 @@
+[workspace]
+members = [".", "crates/kitbox-core"]
+resolver = "2"
+
+[package]
+name = "kitbox"
+version = "0.1.0"
+description = "Lightweight rolling-update Windows hardware utility launcher"
+authors = ["KitBox"]
+edition = "2021"
+
+[lib]
+name = "kitbox_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+kitbox-core = { path = "crates/kitbox-core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+window-vibrancy = "0.6"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
